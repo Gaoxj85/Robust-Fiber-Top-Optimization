@@ -1,0 +1,11 @@
+# MATLAB temporary and auto-save files
+*.asv
+*.m~
+*.autosave
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Large temporary scratch or log files
+run_log.txt
+*.log

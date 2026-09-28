@@ -1,0 +1,72 @@
+function [ximat,ximat4] = SamplingCantilever1(Sigma)
+% 设置样本数目
+global Nloadcase
+Nsd  = 1.0; 
+Nsda = 1.0E5; % 方向样本数目
+mu = pi/2;
+%% 相关系数
+% 正相关 rho(A,B)=1, 协方差矩阵副对角线元素=sigma1,sigma2
+% 不相关 rho(A,B)=0, 副对角线元素为0;
+% 负相关 rho(A,B)=-1,副对角线元素 为 -sigma1，-sigma2.
+icase  = 3;
+iicase =1; % 相关性情况
+switch icase
+    case 1
+        Meanmag1 = 1;
+        Sigmamag1 = 0.1;
+    case 2
+        Meanmag1 = 1.0;
+        Sigmamag1 = 0.2;
+    case 3
+        Meanmag1 = 1.0;
+        Sigmamag1 = 0.3;
+end
+% Meanmag2   = -Meanmag1;
+% Sigmamag2  =  Sigmamag1;
+% 生成服从标准正态分布的方向角度
+Ang1 = normrnd(mu,Sigma,[1,Nsda]);
+% mag1 = normrnd(Meanmag1,Sigmamag1,[1,Nsd]);
+% mag2 = normrnd(Meanmag2,Sigmamag2,[1,Nsd]);
+muMat = [Meanmag1 Meanmag1];
+switch iicase
+    case 1
+        sigmaMat = [Sigmamag1 Sigmamag1;Sigmamag1 Sigmamag1];%
+    case 2
+        sigmaMat = [Sigmamag1 0;0 Sigmamag1];%
+    case 3
+        sigmaMat = [Sigmamag1 -Sigmamag1;-Sigmamag1 Sigmamag1];%
+end
+Rmag = mvnrnd(muMat,sigmaMat,Nsd);
+mag1 =  Rmag(:,1);
+mag2 = -Rmag(:,2); % -表示幅值方向相反
+
+% 计算荷载在水平方向投影的样本分量
+Xi = cell(2,1);
+Xi{1}   = kron(mag1,cos(Ang1));
+Xi{2}   = kron(mag1,sin(Ang1));
+Xi{3}   = kron(mag2,cos(Ang1));
+Xi{4}   = kron(mag2,sin(Ang1));
+
+% 计算坐标xi的二阶矩
+ximat   = zeros(Nloadcase,Nloadcase);
+for I = 1:1:Nloadcase
+    for J = I:1:Nloadcase
+        ximat(I,J) = mean(Xi{I}.*Xi{J},'all');
+        if J>I
+           ximat(J,I) = ximat(I,J); 
+        end
+    end
+end
+% 计算坐标xi的四阶矩
+ximat4 = zeros(Nloadcase,Nloadcase,Nloadcase,Nloadcase);
+for II = 1:1:Nloadcase
+    for JJ = 1:1:Nloadcase
+        for KK = 1:1:Nloadcase
+            for LL = 1:1:Nloadcase
+                ximat4(II,JJ,KK,LL) = mean((Xi{II}.*Xi{JJ}).*(Xi{KK}.*Xi{LL}),'all');
+            end
+        end
+    end
+end
+end
+
